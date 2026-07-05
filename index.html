@@ -1,0 +1,1146 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ResiVault 3D | Tri-Level Residence Management</title>
+  <meta name="description" content="Elite 3-floor villa residency portal. Explore rooms in 3D, manage tenant billing, file complaints, and read public reviews.">
+
+  <!-- FontAwesome Icons -->
+  <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.4.0/css/all.min.css">
+
+  <!-- Core Stylesheet -->
+  <link rel="stylesheet" href="index.css?v=2">
+
+  <!-- Import Maps for Three.js ES Modules -->
+  <script type="importmap">
+    {
+      "imports": {
+        "three": "https://unpkg.com/three@0.160.0/build/three.module.js",
+        "three/addons/": "https://unpkg.com/three@0.160.0/examples/jsm/"
+      }
+    }
+  </script>
+</head>
+<body>
+  <!-- Protocol Check (Detects if opened directly via file://) -->
+  <script>
+    if (window.location.protocol === 'file:') {
+      document.write(`
+        <div style="position:fixed; top:0; left:0; width:100vw; height:100vh; background:#080c14; color:white; z-index:999999; display:flex; flex-direction:column; justify-content:center; align-items:center; font-family:sans-serif; text-align:center; padding: 20px;">
+          <h1 style="color:#ef4444; margin-bottom: 20px;">⚠️ Please use Start-Website.bat</h1>
+          <p style="font-size: 1.2rem; max-width: 600px; line-height: 1.6; color: #a1a1aa;">
+            It looks like you opened <b>index.html</b> directly from the folder. <br><br>
+            Modern 3D and JavaScript modules are blocked by browser security (CORS) when opened this way, which is why the Login button won't work.<br><br>
+            To fix this bug, please go to your folder and double-click the <b>Start-Website.bat</b> file. It will automatically start a local server and open the website correctly.
+          </p>
+        </div>
+      `);
+      document.close();
+    }
+  </script>
+
+  <!-- ==========================================
+       LANDING PAGE
+       ========================================== -->
+  <div id="landing-screen" class="landing-view">
+    <nav class="landing-nav">
+      <div class="landing-brand">
+        <div class="landing-logo"><i class="fa-solid fa-hotel"></i></div>
+        <span class="landing-brand-name">ResiVault 3D</span>
+      </div>
+      <button class="btn" id="landing-login-btn">
+        <i class="fa-solid fa-right-to-bracket"></i>
+        <span>Login / Register</span>
+      </button>
+    </nav>
+
+    <section class="landing-hero">
+      <div class="hero-text">
+        <span class="section-tag">Premium Living Space</span>
+        <h1>Experience 3D Interactive Rental Living</h1>
+        <p>Welcome to our elite 3-floor villa residency. Explore our rooms, inspect real-time billing, check maintenance complaints, and read owner feedback — all in one interactive portal.</p>
+        <div class="hero-buttons">
+          <button class="btn" id="explore-btn">
+            <i class="fa-solid fa-street-view"></i>
+            <span>Explore as Guest</span>
+          </button>
+          <button class="hero-btn-secondary" id="hero-login-btn">Login to Portal</button>
+        </div>
+      </div>
+      <div class="hero-visual">
+        <div class="hero-preview-card glass">
+          <img src="https://images.unsplash.com/photo-1600585154340-be6161a56a0c?auto=format&fit=crop&w=1200&q=80" alt="Premium Modern Residence" class="hero-preview-img">
+          <div class="hero-preview-overlay">
+            <h3 style="font-weight: 700; font-size: 1.2rem; color: #fff;">Greenpark Villa Residency</h3>
+            <p style="font-size: 0.85rem; color: var(--text-muted);">Three floors of architectural brilliance with personal residence and premium rentable rooms.</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="landing-facilities-section">
+      <span class="section-tag">Elite Facilities</span>
+      <h2 style="font-size: 2rem; font-weight: 800; letter-spacing: -1px; margin-top: -10px;">Premium Amenities Included</h2>
+      <div class="facilities-grid">
+        <div class="facility-card glass">
+          <div class="facility-icon"><i class="fa-solid fa-wifi"></i></div>
+          <h3 class="facility-title">Gigabit WiFi 6</h3>
+          <p class="facility-desc">High-speed dedicated fiber broadband upgraded to Wi-Fi 6 on all floors.</p>
+        </div>
+        <div class="facility-card glass">
+          <div class="facility-icon"><i class="fa-solid fa-plug"></i></div>
+          <h3 class="facility-title">Smart Metering</h3>
+          <p class="facility-desc">Track precise electrical usage with digital meter readings per room.</p>
+        </div>
+        <div class="facility-card glass">
+          <div class="facility-icon"><i class="fa-solid fa-shield-halved"></i></div>
+          <h3 class="facility-title">Secure & Gated</h3>
+          <p class="facility-desc">24/7 CCTV surveillance, automated gate locks, owner on-premises.</p>
+        </div>
+        <div class="facility-card glass">
+          <div class="facility-icon"><i class="fa-solid fa-droplet"></i></div>
+          <h3 class="facility-title">24/7 Water Supply</h3>
+          <p class="facility-desc">Borewell extraction with large capacity overhead water tanks.</p>
+        </div>
+      </div>
+    </section>
+  </div>
+
+  <!-- ==========================================
+       MAIN PORTAL DASHBOARD SCREEN
+       ========================================== -->
+  <div class="app-container" id="app-portal-screen" style="display: none;">
+
+    <!-- Mobile sidebar backdrop -->
+    <div class="sidebar-backdrop" id="sidebar-backdrop"></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar glass" id="main-sidebar">
+      <div class="brand-section">
+        <div class="brand-logo"><i class="fa-solid fa-hotel"></i></div>
+        <div class="brand-name">ResiVault 3D</div>
+        <!-- Mobile sidebar close button -->
+        <button class="sidebar-close-btn" id="sidebar-close-btn">
+          <i class="fa-solid fa-xmark"></i>
+        </button>
+      </div>
+
+      <nav id="sidebar-nav-links">
+        <ul class="nav-links">
+          <li class="nav-item active" data-view="dashboard" id="nav-item-3d">
+            <a href="#dashboard">
+              <i class="fa-solid fa-cube"></i>
+              <span>3D Visualizer</span>
+            </a>
+          </li>
+          <!-- Owner Only -->
+          <li class="nav-item" data-view="ledger" id="nav-item-ledger">
+            <a href="#ledger">
+              <i class="fa-solid fa-file-invoice-dollar"></i>
+              <span>Tenant Ledger</span>
+            </a>
+          </li>
+          <li class="nav-item owner-only-element" data-view="pending-approvals" id="nav-item-pending-approvals">
+            <a href="#pending-approvals">
+              <i class="fa-solid fa-user-clock"></i>
+              <span>Pending Approvals</span>
+            </a>
+          </li>
+          <!-- Tenant Only -->
+          <li class="nav-item" data-view="tenant-dashboard" id="nav-item-tenant-dash" style="display: none;">
+            <a href="#tenant-dashboard">
+              <i class="fa-solid fa-house-user"></i>
+              <span>My Room</span>
+            </a>
+          </li>
+          <li class="nav-item" data-view="tenant-profile" id="nav-item-tenant-profile" style="display: none;">
+            <a href="#tenant-profile">
+              <i class="fa-solid fa-user-gear"></i>
+              <span>My Profile</span>
+            </a>
+          </li>
+          <!-- Shared -->
+          <li class="nav-item" data-view="complaints" id="nav-item-complaints">
+            <a href="#complaints">
+              <i class="fa-solid fa-circle-exclamation"></i>
+              <span>Complaints</span>
+            </a>
+          </li>
+          <li class="nav-item" data-view="reviews" id="nav-item-reviews">
+            <a href="#reviews">
+              <i class="fa-solid fa-star-half-stroke"></i>
+              <span>Reviews</span>
+            </a>
+          </li>
+          <li class="nav-item" data-view="history" id="nav-item-history">
+            <a href="#history">
+              <i class="fa-solid fa-clock-rotate-left"></i>
+              <span>Payment History</span>
+            </a>
+          </li>
+          <li class="nav-item" data-view="rental-profiles" id="nav-item-rental-profiles" style="display: none;">
+            <a href="#rental-profiles">
+              <i class="fa-solid fa-users"></i>
+              <span>Rental Profiles</span>
+            </a>
+          </li>
+          <li class="nav-item" data-view="owner" id="nav-item-owner">
+            <a href="#owner">
+              <i class="fa-solid fa-user-tie"></i>
+              <span>Owner Bio</span>
+            </a>
+          </li>
+          <li class="nav-item nav-item-logout" id="nav-item-logout">
+            <a href="#logout" id="logout-link">
+              <i class="fa-solid fa-right-from-bracket"></i>
+              <span>Logout</span>
+            </a>
+          </li>
+
+        </ul>
+      </nav>
+
+      <!-- Logged-in User Profile Widget (bottom of sidebar) -->
+      <div class="user-profile-widget" id="user-profile-widget">
+        <div class="user-avatar-bubble" id="sidebar-user-avatar-bubble">
+          <img src="" id="sidebar-user-photo" class="user-photo-img" style="display:none;">
+          <span id="sidebar-user-initials">?</span>
+        </div>
+        <div class="user-profile-info">
+          <div class="user-profile-name" id="sidebar-user-name">Loading...</div>
+          <div class="user-profile-role" id="sidebar-user-role">Guest</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Content Panel -->
+    <main class="main-content">
+      <!-- Top Header Bar -->
+      <header class="header-bar">
+        <div class="header-left">
+          <!-- Mobile hamburger -->
+          <button class="hamburger-btn" id="hamburger-btn" aria-label="Open menu">
+            <i class="fa-solid fa-bars"></i>
+          </button>
+          <h1 id="page-title">3D Visualizer</h1>
+        </div>
+        <div class="header-right" style="display: flex; align-items: center;">
+          <div class="notification-wrapper" style="position: relative; margin-right: 15px;">
+            <button class="btn" id="notification-btn" style="background: transparent; border: none; font-size: 1.2rem; cursor: pointer; color: var(--text-main); position: relative; padding: 8px;">
+              <i class="fa-solid fa-bell"></i>
+              <span id="notification-badge" style="display: none; position: absolute; top: 0px; right: 0px; background: var(--danger); color: white; border-radius: 50%; font-size: 0.65rem; padding: 2px 5px; font-weight: bold; border: 2px solid var(--bg-dark);">0</span>
+            </button>
+            <div id="notification-dropdown" class="glass" style="display: none; position: absolute; top: 100%; right: -10px; width: 320px; z-index: 1000; margin-top: 10px; border: 1px solid var(--border-light); border-radius: var(--radius-md); overflow: hidden; box-shadow: 0 10px 25px rgba(0,0,0,0.5);">
+              <div style="padding: 12px 15px; border-bottom: 1px solid var(--border-light); font-weight: bold; display: flex; justify-content: space-between; align-items: center; background: rgba(255,255,255,0.02);">
+                <span>Notifications</span>
+                <span id="mark-all-read-btn" style="font-size: 0.8rem; color: var(--primary); cursor: pointer; font-weight: 600;">Mark all read</span>
+              </div>
+              <div id="notification-list" style="max-height: 350px; overflow-y: auto; background: var(--bg-card);">
+                <!-- Notifications go here -->
+              </div>
+            </div>
+          </div>
+          <div class="house-stats-strip" id="house-stats-strip">
+          <div class="stat-strip-item" id="stat-item-occupancy">
+            <i class="fa-solid fa-users"></i>
+            <span class="stat-label">Occupancy:</span>
+            <span id="stat-occupancy">0/0</span>
+          </div>
+          <div class="stat-strip-item" id="stat-item-paid">
+            <i class="fa-solid fa-hand-holding-dollar"></i>
+            <span class="stat-label">Paid:</span>
+            <span id="stat-total-paid" class="financial">₹0</span>
+          </div>
+          <div class="stat-strip-item" id="stat-item-issues">
+            <i class="fa-solid fa-circle-exclamation"></i>
+            <span class="stat-label">Issues:</span>
+            <span id="stat-complaints">0</span>
+          </div>
+        </div>
+        </div>
+      </header>
+
+      <!-- ======= VIEW: Pending Dashboard ======= -->
+      <section id="view-pending" class="view-section">
+        <div class="glass" style="max-width: 600px; margin: 50px auto; padding: 40px; text-align: center; border-radius: var(--radius-lg);">
+          <i class="fa-solid fa-hourglass-half" style="font-size: 4rem; color: var(--primary); margin-bottom: 20px;"></i>
+          <h2>Account Pending Approval</h2>
+          <p style="color: var(--text-muted); margin-top: 15px; line-height: 1.6;">
+            Welcome to ResiVault! Your account has been created, but you must wait for the owner to assign you a room and approve your access.
+          </p>
+          <div style="margin-top: 30px; background: rgba(0,0,0,0.2); padding: 25px; border-radius: var(--radius-md); text-align: left;">
+            <h3 style="margin-bottom: 15px; font-size: 1.2rem; color: var(--primary);"><i class="fa-solid fa-clipboard-list"></i> Complete Your Profile</h3>
+            <p style="font-size: 0.9rem; color: var(--text-muted); margin-bottom: 20px;">Fill out this information to speed up your approval process.</p>
+            
+            <form id="pending-registration-form" style="display: flex; flex-direction: column; gap: 15px;">
+              <div class="form-group">
+                <label>Mobile Number *</label>
+                <input type="tel" id="pending-mobile" class="form-input" required placeholder="e.g. +91 9876543210">
+              </div>
+              <div class="form-group">
+                <label>Aadhar Card Number *</label>
+                <input type="text" id="pending-aadhar" class="form-input" required placeholder="12-digit Aadhar">
+              </div>
+              <div class="form-group">
+                <label>Requested Room No (Optional)</label>
+                <input type="text" id="pending-room" class="form-input" placeholder="e.g. 101">
+              </div>
+              <div style="display: flex; gap: 15px;">
+                <div class="form-group" style="flex: 1;">
+                  <label>Vehicle?</label>
+                  <select id="pending-vehicle" class="form-input">
+                    <option value="No">No</option>
+                    <option value="Yes">Yes</option>
+                  </select>
+                </div>
+                <div class="form-group" style="flex: 2;">
+                  <label>Vehicle Number</label>
+                  <input type="text" id="pending-vehicle-no" class="form-input" placeholder="e.g. MH 04 AB 1234" disabled>
+                </div>
+              </div>
+              <button type="submit" class="btn" style="margin-top: 10px; width: 100%;"><i class="fa-solid fa-paper-plane"></i> Submit Details</button>
+            </form>
+            <div id="pending-success-msg" style="display: none; margin-top: 20px; color: var(--success); font-weight: bold; text-align: center;">
+              <i class="fa-solid fa-check-circle"></i> Details submitted successfully! Please wait for approval.
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: 3D Dashboard ======= -->
+      <section id="view-dashboard" class="view-section active">
+        <div class="dashboard-grid">
+          <!-- 3D Canvas -->
+          <div class="canvas-container glass">
+            <canvas id="canvas3d"></canvas>
+            <div class="canvas-overlay">
+              <div class="canvas-controls-info">
+                <span><i class="fa-solid fa-mouse-pointer"></i> Click room to inspect</span>
+                <span><i class="fa-solid fa-arrows-spin"></i> Drag to rotate | Scroll to zoom</span>
+              </div>
+              <div class="canvas-legend">
+                <div class="legend-item"><div class="legend-color rent"></div><span>Rentable</span></div>
+                <div class="legend-item"><div class="legend-color personal"></div><span>Personal</span></div>
+                <div class="legend-item"><div class="legend-color selected"></div><span>Selected</span></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Room Details Side Panel -->
+          <div class="room-details-panel glass" id="room-details-panel">
+            <div id="room-details-empty" style="margin: auto; text-align: center; color: var(--text-muted);">
+              <i class="fa-solid fa-cube" style="font-size: 3rem; margin-bottom: 15px; color: var(--primary);"></i>
+              <h3>Select a Room</h3>
+              <p style="font-size: 0.85rem; margin-top: 5px;">Click on any room in the 3D model to inspect tenant billing details, lease periods, and utility costs.</p>
+            </div>
+
+            <div id="room-details-content" style="display: none; height: 100%;">
+              <div class="panel-header">
+                <div>
+                  <h2 class="room-badge-large" id="detail-room-no">Room 101</h2>
+                  <span class="room-floor-badge" id="detail-room-floor">Floor 1</span>
+                </div>
+                <div class="room-status-indicator occupied" id="detail-room-status">
+                  <i class="fa-solid fa-circle-check"></i>
+                  <span>Occupied</span>
+                </div>
+              </div>
+
+              <!-- Owner-only edit button -->
+              <div style="display: flex; gap: 10px; margin-top: 15px;">
+                <button class="btn owner-only-element" id="owner-edit-room-btn" style="padding: 8px 16px; font-size: 0.8rem; display: none;">
+                  <i class="fa-solid fa-user-pen"></i> Edit Tenant
+                </button>
+                <button class="btn owner-only-element" id="owner-move-out-btn" style="background: var(--danger); padding: 8px 16px; font-size: 0.8rem; display: none;">
+                  <i class="fa-solid fa-door-open"></i> Move Out
+                </button>
+              </div>
+
+              <div class="detail-item-grid" style="margin-top: 20px;">
+                <div class="detail-card detail-card-full">
+                  <span class="detail-label">Current Tenant</span>
+                  <span class="detail-value" id="detail-tenant-name">—</span>
+                </div>
+                <div class="detail-card">
+                  <span class="detail-label">Lease Commenced</span>
+                  <span class="detail-value" id="detail-move-in-date">—</span>
+                </div>
+                <div class="detail-card">
+                  <span class="detail-label">Electricity Bill</span>
+                  <span class="detail-value financial" id="detail-electricity-bill">₹0</span>
+                </div>
+                <div class="detail-card">
+                  <span class="detail-label">Paid To Date</span>
+                  <span class="detail-value financial paid" id="detail-amount-paid">₹0</span>
+                </div>
+                <div class="detail-card">
+                  <span class="detail-label">Due Balance</span>
+                  <span class="detail-value financial due" id="detail-amount-due">₹0</span>
+                </div>
+                <div class="detail-card detail-card-full">
+                  <span class="detail-label">Extra Charges</span>
+                  <span class="detail-value warn" id="detail-extra-charges">None</span>
+                </div>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: Pending Approvals (Owner Only) ======= -->
+      <section id="view-pending-approvals" class="view-section">
+        <div class="glass" style="padding: 20px;">
+          <h2>Pending Tenant Approvals</h2>
+          <p style="color: var(--text-muted); margin-bottom: 20px;">Review and approve users waiting to be assigned a room.</p>
+          <div id="pending-approvals-list" style="display: flex; flex-direction: column; gap: 15px;">
+            <!-- Rendered via JS -->
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: Tenant Ledger (Owner Only) ======= -->
+      <section id="view-ledger" class="view-section">
+        <div class="ledger-controls">
+          <div class="search-input-wrapper">
+            <i class="fa-solid fa-magnifying-glass"></i>
+            <input type="text" class="search-input" id="ledger-search" placeholder="Search tenant or room...">
+          </div>
+          <div class="ledger-filter-tabs">
+            <button class="filter-btn active" data-filter="all">All</button>
+            <button class="filter-btn" data-filter="occupied">Occupied</button>
+            <button class="filter-btn" data-filter="vacant">Vacant</button>
+            <button class="filter-btn" data-filter="personal">Owner</button>
+          </div>
+          <button class="btn owner-only-element" id="send-reminders-btn" style="background: var(--primary); padding: 8px 16px;">
+            <i class="fa-solid fa-paper-plane"></i> Send Reminders
+          </button>
+        </div>
+
+        <!-- Desktop Table -->
+        <div class="ledger-table-container glass" id="ledger-table-wrapper">
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th>Room</th>
+                <th>Floor</th>
+                <th>Tenant Name</th>
+                <th>Move-in</th>
+                <th>Paid</th>
+                <th>Due</th>
+                <th>Extra</th>
+                <th>Electricity</th>
+                <th>Status</th>
+                <th class="owner-only-element">Actions</th>
+              </tr>
+            </thead>
+            <tbody id="ledger-table-body"></tbody>
+          </table>
+        </div>
+
+        <!-- Mobile Card List (shown on phones) -->
+        <div class="ledger-cards-container" id="ledger-cards-container"></div>
+      </section>
+
+      <!-- ======= VIEW: Tenant Personal Dashboard ======= -->
+      <section id="view-tenant-dashboard" class="view-section">
+        <div class="tenant-dashboard-grid">
+          <!-- Profile Card -->
+          <div class="tenant-profile-card glass">
+            <div class="tenant-avatar-wrapper">
+              <img src="" id="tenant-avatar-img" class="tenant-avatar-img" style="display: none;">
+              <div id="tenant-avatar-fallback" class="tenant-avatar-placeholder">T</div>
+              <label for="tenant-photo-upload" class="avatar-upload-btn" title="Upload photo">
+                <i class="fa-solid fa-camera"></i>
+              </label>
+              <input type="file" id="tenant-photo-upload" class="avatar-file-input" accept="image/*">
+            </div>
+
+            <div>
+              <h2 style="font-weight: 700; font-size: 1.4rem;" id="tenant-profile-name">Loading...</h2>
+              <p style="font-size: 0.8rem; color: var(--secondary); text-transform: uppercase; font-weight: 700; margin-top: 4px;" id="tenant-profile-room">Room —</p>
+              <p style="font-size: 0.75rem; color: var(--text-dark); margin-top: 2px;" id="tenant-profile-email">—</p>
+            </div>
+
+            <div class="meter-readings-box">
+              <div class="meter-card">
+                <span class="detail-label">Initial Reading</span>
+                <span class="detail-value" id="tenant-meter-initial">— kWh</span>
+              </div>
+              <div class="meter-card">
+                <span class="detail-label">Current Reading</span>
+                <span class="detail-value" id="tenant-meter-current">— kWh</span>
+              </div>
+            </div>
+
+            <div class="owner-contact-chips" style="margin-top: 4px; width: 100%;">
+              <div class="contact-chip">
+                <i class="fa-solid fa-clock"></i>
+                <span>Move-in: <span id="tenant-move-in-date">—</span></span>
+              </div>
+              <div class="contact-chip">
+                <i class="fa-solid fa-id-card"></i>
+                <span>Profile ID: <span id="tenant-uid-display" style="font-family: monospace; font-size: 0.75rem;">—</span></span>
+              </div>
+            </div>
+          </div>
+
+          <!-- Finance + Complaint -->
+          <div class="owner-bio-content">
+            <div class="detail-item-grid">
+              <div class="detail-card">
+                <span class="detail-label">Total Paid</span>
+                <span class="detail-value financial paid" id="tenant-total-paid">₹0</span>
+              </div>
+              <div class="detail-card">
+                <span class="detail-label">Outstanding Due</span>
+                <span class="detail-value financial due" id="tenant-outstanding-due">₹0</span>
+              </div>
+              <div class="detail-card">
+                <span class="detail-label">Electricity</span>
+                <span class="detail-value financial" id="tenant-electricity-bill">₹0</span>
+              </div>
+              <div class="detail-card">
+                <span class="detail-label">Extras / Maintenance</span>
+                <span class="detail-value financial warn" id="tenant-extra-charges">₹0</span>
+              </div>
+            </div>
+
+            <!-- Complaint Form (tenant's room pre-filled) -->
+            <div class="review-form-card glass" style="margin-top: 20px;">
+              <div class="form-title">
+                <i class="fa-solid fa-circle-exclamation"></i>
+                <span>Lodge a Maintenance Complaint</span>
+              </div>
+              <form id="tenant-complaint-form">
+                <div class="rating-input-row">
+                  <div class="rating-input-group">
+                    <label for="tenant-complaint-category" class="rating-input-label">Issue Category</label>
+                    <select id="tenant-complaint-category" class="form-input" required>
+                      <option value="" disabled selected>Select Category</option>
+                      <option value="Plumbing">Plumbing</option>
+                      <option value="Electrical">Electrical</option>
+                      <option value="Carpentry">Carpentry &amp; Structural</option>
+                      <option value="Appliances">Appliances &amp; Fittings</option>
+                      <option value="Internet">Internet/WiFi</option>
+                      <option value="Other">Other</option>
+                    </select>
+                  </div>
+                  <div class="rating-input-group">
+                    <label for="tenant-complaint-urgency" class="rating-input-label">Urgency</label>
+                    <select id="tenant-complaint-urgency" class="form-input">
+                      <option value="low">Low</option>
+                      <option value="medium" selected>Medium</option>
+                      <option value="high">High (Urgent)</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="tenant-complaint-desc">Problem Details</label>
+                  <textarea id="tenant-complaint-desc" class="form-input" placeholder="Describe the issue clearly..." required></textarea>
+                </div>
+                <button type="submit" class="btn">
+                  <i class="fa-solid fa-paper-plane"></i>
+                  <span>Submit Ticket</span>
+                </button>
+              </form>
+            </div>
+            
+            <div class="review-form-card glass" style="margin-top: 20px;">
+              <div class="form-title">
+                <i class="fa-solid fa-bell"></i>
+                <span>Announcements & Notifications</span>
+              </div>
+              <div id="tenant-announcements-container" style="display: flex; flex-direction: column; gap: 14px;">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+            
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: Tenant Profile Edit ======= -->
+      <section id="view-tenant-profile" class="view-section">
+        <div class="tenant-profile-edit-grid">
+          <div class="tenant-profile-edit-card glass">
+            <div class="profile-edit-header">
+              <h2 style="font-weight: 700; font-size: 1.8rem;">Edit My Profile</h2>
+              <p style="color: var(--text-muted); margin-top: 5px;">Update your profile information and picture</p>
+            </div>
+
+            <div class="profile-edit-avatar-section">
+              <div class="profile-edit-avatar-wrapper">
+                <img src="" id="profile-edit-avatar-img" class="profile-edit-avatar-img" style="display: none;">
+                <div id="profile-edit-avatar-fallback" class="profile-edit-avatar-placeholder">T</div>
+                <label for="profile-edit-photo-upload" class="profile-edit-upload-btn" title="Upload profile picture">
+                  <i class="fa-solid fa-camera"></i>
+                </label>
+                <input type="file" id="profile-edit-photo-upload" class="avatar-file-input" accept="image/*">
+                <button id="profile-edit-remove-photo-btn" class="profile-edit-remove-photo-btn" title="Remove profile picture" style="display: none;">
+                  <i class="fa-solid fa-trash"></i>
+                </button>
+              </div>
+              <p style="font-size: 0.85rem; color: var(--text-muted); margin-top: 10px; text-align: center;">Click camera icon to change picture</p>
+            </div>
+
+            <form id="tenant-profile-edit-form" class="profile-edit-form">
+              <div class="form-group">
+                <label for="profile-edit-name">Full Name</label>
+                <input type="text" id="profile-edit-name" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label for="profile-edit-email">Email Address</label>
+                <input type="email" id="profile-edit-email" class="form-input" required>
+              </div>
+              <div class="form-group">
+                <label for="profile-edit-phone">Phone Number (Optional)</label>
+                <input type="tel" id="profile-edit-phone" class="form-input" placeholder="+91 XXXXX XXXXX">
+              </div>
+              <div class="profile-edit-info">
+                <div class="info-item">
+                  <span class="info-label">Room Number</span>
+                  <span class="info-value" id="profile-edit-room">—</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Move-in Date</span>
+                  <span class="info-value" id="profile-edit-movein">—</span>
+                </div>
+                <div class="info-item">
+                  <span class="info-label">Profile ID</span>
+                  <span class="info-value" id="profile-edit-uid">—</span>
+                </div>
+              </div>
+              <button type="submit" class="btn" style="margin-top: 20px;">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Send Update Request</span>
+              </button>
+            </form>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: Complaints ======= -->
+      <section id="view-complaints" class="view-section" style="position: relative;">
+        <div class="guest-lock-overlay">
+          <i class="fa-solid fa-lock" style="font-size: 3rem; margin-bottom: 15px; color: var(--primary);"></i>
+          <h3>Login Required</h3>
+          <p>This section is restricted to tenants and owners for privacy.</p>
+          <button class="btn" style="background: var(--primary); margin-top: 15px;" onclick="window.promptGuestLogin()">Login to View</button>
+        </div>
+        <div class="guest-restricted-content complaints-dashboard-grid">
+          <!-- Complaint submission form -->
+          <div class="review-form-card glass" id="admin-complaint-box-wrapper">
+            <div class="form-title">
+              <i class="fa-solid fa-pen-nib"></i>
+              <span>Lodge a Complaint</span>
+            </div>
+            <form id="complaint-form">
+              <div class="rating-input-row">
+                <div class="rating-input-group">
+                  <label for="complaint-room" class="rating-input-label">Room</label>
+                  <select id="complaint-room" class="form-input" required>
+                    <option value="" disabled selected>Select Room</option>
+                  </select>
+                </div>
+                <div class="rating-input-group">
+                  <label for="complaint-category" class="rating-input-label">Category</label>
+                  <select id="complaint-category" class="form-input" required>
+                    <option value="" disabled selected>Select Category</option>
+                    <option value="Plumbing">Plumbing</option>
+                    <option value="Electrical">Electrical</option>
+                    <option value="Carpentry">Carpentry &amp; Structural</option>
+                    <option value="Appliances">Appliances &amp; Fittings</option>
+                    <option value="Internet">Internet/WiFi</option>
+                    <option value="Other">Other</option>
+                  </select>
+                </div>
+              </div>
+              <div class="form-group">
+                <label for="complaint-urgency" class="rating-input-label">Urgency Level</label>
+                <select id="complaint-urgency" class="form-input" required>
+                  <option value="low">Low (Non-urgent fix)</option>
+                  <option value="medium" selected>Medium (Standard Maintenance)</option>
+                  <option value="high">High (Immediate Action Required)</option>
+                </select>
+              </div>
+              <div class="form-group">
+                <label for="complaint-desc">Complaint Details</label>
+                <textarea id="complaint-desc" class="form-input" placeholder="Explain the issue in detail..." required></textarea>
+              </div>
+              <button type="submit" class="btn">
+                <i class="fa-solid fa-paper-plane"></i>
+                <span>Submit Complaint</span>
+              </button>
+            </form>
+          </div>
+
+          <!-- Complaints list -->
+          <div class="complaints-list-box">
+            <h3 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 4px;">Recent Complaints Log</h3>
+            <p style="font-size: 0.8rem; color: var(--text-dark); margin-bottom: 20px;">Track updates on issues reported by tenants.</p>
+            <div class="reviews-list-container" id="complaints-list"></div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: Reviews ======= -->
+      <section id="view-reviews" class="view-section" style="position: relative;">
+        <div class="guest-lock-overlay">
+          <i class="fa-solid fa-lock" style="font-size: 3rem; margin-bottom: 15px; color: var(--primary);"></i>
+          <h3>Login Required</h3>
+          <p>This section is restricted to tenants and owners for privacy.</p>
+          <button class="btn" style="background: var(--primary); margin-top: 15px;" onclick="window.promptGuestLogin()">Login to View</button>
+        </div>
+        <div class="guest-restricted-content reviews-dashboard-grid">
+          <div class="reviews-score-summary glass">
+            <span class="overall-rating-number" id="reviews-avg-rating">—</span>
+            <div class="overall-rating-stars" id="reviews-avg-stars"></div>
+            <span style="font-size: 0.85rem; color: var(--text-muted);">Based on <span id="reviews-count">0</span> reviews</span>
+            <div class="sub-ratings-list">
+              <div class="sub-rating-item">
+                <div class="sub-rating-info"><span>Room Service</span><span id="bar-val-service">—</span></div>
+                <div class="sub-rating-bar-bg"><div class="sub-rating-bar-fill" id="bar-fill-service" style="width:0"></div></div>
+              </div>
+              <div class="sub-rating-item">
+                <div class="sub-rating-info"><span>Facilities</span><span id="bar-val-facilities">—</span></div>
+                <div class="sub-rating-bar-bg"><div class="sub-rating-bar-fill" id="bar-fill-facilities" style="width:0"></div></div>
+              </div>
+              <div class="sub-rating-item">
+                <div class="sub-rating-info"><span>Cleanliness</span><span id="bar-val-cleanliness">—</span></div>
+                <div class="sub-rating-bar-bg"><div class="sub-rating-bar-fill" id="bar-fill-cleanliness" style="width:0"></div></div>
+              </div>
+              <div class="sub-rating-item">
+                <div class="sub-rating-info"><span>Owner Behavior</span><span id="bar-val-behavior">—</span></div>
+                <div class="sub-rating-bar-bg"><div class="sub-rating-bar-fill" id="bar-fill-behavior" style="width:0"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <div class="reviews-interaction-pane">
+            <div class="review-form-card glass">
+              <div class="form-title">
+                <i class="fa-solid fa-star"></i>
+                <span>Submit a Public Review</span>
+              </div>
+              <form id="review-form">
+                <div class="rating-input-row">
+                  <div class="rating-input-group">
+                    <label class="rating-input-label">Room Service</label>
+                    <div class="stars-interactive" data-rating-type="service">
+                      <i class="fa-solid fa-star" data-value="1"></i>
+                      <i class="fa-solid fa-star" data-value="2"></i>
+                      <i class="fa-solid fa-star" data-value="3"></i>
+                      <i class="fa-solid fa-star" data-value="4"></i>
+                      <i class="fa-solid fa-star" data-value="5"></i>
+                    </div>
+                  </div>
+                  <div class="rating-input-group">
+                    <label class="rating-input-label">Facilities</label>
+                    <div class="stars-interactive" data-rating-type="facilities">
+                      <i class="fa-solid fa-star" data-value="1"></i>
+                      <i class="fa-solid fa-star" data-value="2"></i>
+                      <i class="fa-solid fa-star" data-value="3"></i>
+                      <i class="fa-solid fa-star" data-value="4"></i>
+                      <i class="fa-solid fa-star" data-value="5"></i>
+                    </div>
+                  </div>
+                </div>
+                <div class="rating-input-row">
+                  <div class="rating-input-group">
+                    <label class="rating-input-label">Cleanliness</label>
+                    <div class="stars-interactive" data-rating-type="cleanliness">
+                      <i class="fa-solid fa-star" data-value="1"></i>
+                      <i class="fa-solid fa-star" data-value="2"></i>
+                      <i class="fa-solid fa-star" data-value="3"></i>
+                      <i class="fa-solid fa-star" data-value="4"></i>
+                      <i class="fa-solid fa-star" data-value="5"></i>
+                    </div>
+                  </div>
+                  <div class="rating-input-group">
+                    <label class="rating-input-label">Owner Behavior</label>
+                    <div class="stars-interactive" data-rating-type="behavior">
+                      <i class="fa-solid fa-star" data-value="1"></i>
+                      <i class="fa-solid fa-star" data-value="2"></i>
+                      <i class="fa-solid fa-star" data-value="3"></i>
+                      <i class="fa-solid fa-star" data-value="4"></i>
+                      <i class="fa-solid fa-star" data-value="5"></i>
+                    </div>
+                  </div>
+                </div>
+                <div class="rating-input-row">
+                  <div class="rating-input-group">
+                    <label for="review-author" class="rating-input-label">Your Name (Optional)</label>
+                    <input type="text" id="review-author" class="form-input" placeholder="Anonymous Tenant">
+                  </div>
+                  <div class="rating-input-group">
+                    <label for="review-room-no" class="rating-input-label">Your Room (Optional)</label>
+                    <input type="text" id="review-room-no" class="form-input" placeholder="e.g. 104">
+                  </div>
+                </div>
+                <div class="form-group">
+                  <label for="review-text">Review Comments</label>
+                  <textarea id="review-text" class="form-input" placeholder="Write about your stay experience..." required></textarea>
+                </div>
+                <button type="submit" class="btn">
+                  <i class="fa-solid fa-paper-plane"></i>
+                  <span>Post Review</span>
+                </button>
+              </form>
+            </div>
+
+            <div>
+              <h3 style="font-weight: 700; font-size: 1.1rem; margin-bottom: 20px;">All Reviews</h3>
+              <div class="reviews-list-container" id="reviews-list"></div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: Payment History ======= -->
+      <section id="view-history" class="view-section" style="position: relative;">
+        <div class="guest-lock-overlay">
+          <i class="fa-solid fa-lock" style="font-size: 3rem; margin-bottom: 15px; color: var(--primary);"></i>
+          <h3>Login Required</h3>
+          <p>This section is restricted to tenants and owners for privacy.</p>
+          <button class="btn" style="background: var(--primary); margin-top: 15px;" onclick="window.promptGuestLogin()">Login to View</button>
+        </div>
+        <div class="guest-restricted-content history-dashboard-grid">
+          <div class="history-controls glass" id="history-controls">
+            <div class="search-input-wrapper">
+              <i class="fa-solid fa-magnifying-glass"></i>
+              <input type="text" class="search-input" id="history-search" placeholder="Search tenant or room...">
+            </div>
+            <div class="history-filter-tabs">
+              <button class="filter-btn active" data-filter="all">All Rooms</button>
+              <button class="filter-btn" data-filter="occupied">Occupied</button>
+              <button class="filter-btn" data-filter="vacant">Vacant</button>
+            </div>
+          </div>
+
+          <div class="history-records-container" id="history-records-container">
+            <div id="history-empty-state" style="text-align: center; padding: 40px; color: var(--text-muted);">
+              <i class="fa-solid fa-clock-rotate-left" style="font-size: 3rem; margin-bottom: 15px;"></i>
+              <h3>Select a Room to View Payment History</h3>
+              <p style="font-size: 0.85rem; margin-top: 5px;">Click on a room in the 3D visualizer or search above to view monthly payment records.</p>
+            </div>
+            <div id="history-content" style="display: none;">
+              <div class="history-room-header glass">
+                <div>
+                  <h2 class="room-badge-large" id="history-room-no">Room 101</h2>
+                  <span class="room-floor-badge" id="history-room-floor">Floor 1</span>
+                </div>
+                <div class="history-tenant-info">
+                  <span id="history-tenant-name">Aravind Swamy</span>
+                </div>
+              </div>
+              <div class="history-monthly-records" id="history-monthly-records"></div>
+              <div id="tenant-history-help" style="display: none; text-align: center; margin-top: 20px;">
+                <button class="btn" style="background: var(--bg-dark); border: 1px solid var(--border-light);" onclick="document.querySelector('[data-view=\'complaints\']')?.click()">Report Incorrect Payment History</button>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: Rental Profiles (Owner Only) ======= -->
+      <section id="view-rental-profiles" class="view-section">
+        <div class="rental-profiles-grid">
+          <div class="rental-profiles-header">
+            <h2 style="font-weight: 700; font-size: 1.8rem;">Tenant Profile Management</h2>
+            <p style="color: var(--text-muted); margin-top: 5px;">View and manage tenant profile pictures. Only you can delete profile pictures.</p>
+          </div>
+          <div class="rental-profiles-requests" id="rental-profiles-requests" style="display: none; margin-bottom: 24px;"></div>
+          <div class="rental-profiles-list" id="rental-profiles-list"></div>
+        </div>
+      </section>
+
+      <!-- ======= VIEW: Owner Bio ======= -->
+      <section id="view-owner" class="view-section">
+        <div class="owner-view-grid">
+          <div class="owner-profile-main glass">
+            <div class="owner-avatar-large">
+              <img src="" id="owner-avatar-img" class="owner-avatar-img" style="display:none;">
+              <div class="avatar-fallback" id="owner-avatar-fallback">RS</div>
+              <div class="owner-verified-badge"><i class="fa-solid fa-check"></i></div>
+              <label for="owner-photo-upload" class="owner-avatar-upload-btn" title="Upload profile picture">
+                <i class="fa-solid fa-camera"></i>
+              </label>
+              <input type="file" id="owner-photo-upload" class="avatar-file-input" accept="image/*">
+              <button id="owner-remove-photo-btn" class="owner-remove-photo-btn" title="Remove profile picture" style="display: none;">
+                <i class="fa-solid fa-trash"></i>
+              </button>
+            </div>
+            <div>
+              <h2 style="font-weight: 700; font-size: 1.4rem;" id="owner-name-display">Rajesh Sharma</h2>
+              <p style="font-size: 0.8rem; color: var(--text-dark); text-transform: uppercase; font-weight: 700; margin-top: 4px;">Primary Property Owner</p>
+            </div>
+            <p style="font-size: 0.85rem; color: var(--text-muted); line-height: 1.5; margin: 10px 0;">
+              Welcoming tenants to our modern 3-floor building. Committed to providing premium amenities, rapid issue resolution, and a peaceful living environment.
+            </p>
+            <div class="owner-contact-chips">
+              <div class="contact-chip">
+                <i class="fa-solid fa-phone"></i>
+                <span id="owner-phone">+91 98765 43210</span>
+              </div>
+              <div class="contact-chip">
+                <i class="fa-solid fa-envelope"></i>
+                <span id="owner-email">rajesh.residence@gmail.com</span>
+              </div>
+              <div class="contact-chip">
+                <i class="fa-solid fa-map-location-dot"></i>
+                <span>Floor 2, Greenpark Villa, Bengaluru</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="owner-bio-content">
+            <div class="owner-card-box glass">
+              <div class="owner-card-title">
+                <i class="fa-solid fa-gavel"></i>
+                <span>House Rules &amp; Guidelines</span>
+              </div>
+              <ul class="rules-list">
+                <li><i class="fa-solid fa-circle"></i><div><strong>Quiet Hours:</strong> Maintain reasonable volume levels from 10:00 PM to 7:00 AM daily.</div></li>
+                <li><i class="fa-solid fa-circle"></i><div><strong>Electricity Billing:</strong> Individual room meter readings compiled on 1st of every month. Payments due by the 7th.</div></li>
+                <li><i class="fa-solid fa-circle"></i><div><strong>Cleanliness:</strong> Common areas, stairwells, and garbage disposals must be kept clean. Waste segregation is mandatory.</div></li>
+                <li><i class="fa-solid fa-circle"></i><div><strong>Visitors Policy:</strong> Overnight guests permitted with prior notification to the owner.</div></li>
+                <li><i class="fa-solid fa-circle"></i><div><strong>Complaints:</strong> File structural, plumbing, or electrical complaints through the ResiVault portal.</div></li>
+              </ul>
+            </div>
+
+            <div class="owner-card-box glass" id="owner-announcements-card">
+              <div class="owner-card-title">
+                <i class="fa-solid fa-bullhorn"></i>
+                <span>Send Notification</span>
+              </div>
+              <div id="notification-form-container" style="display: flex; flex-direction: column; gap: 12px; margin-bottom: 20px;">
+                <select id="notification-target" class="form-input" style="width: 100%;">
+                  <option value="all">Broadcast to All Tenants</option>
+                </select>
+                <input type="text" id="notification-title" class="form-input" placeholder="Notification Title" style="width: 100%;">
+                <textarea id="notification-msg" class="form-input" placeholder="Type your message here..." rows="3" style="width: 100%; resize: vertical;"></textarea>
+                <button id="notification-send-btn" class="btn" style="align-self: flex-end; justify-content: center;">
+                  <i class="fa-solid fa-paper-plane"></i> Send Notification
+                </button>
+              </div>
+              
+              <div class="owner-card-title" style="margin-top: 30px; padding-top: 20px; border-top: 1px solid var(--border-light);">
+                <i class="fa-solid fa-clock-rotate-left"></i>
+                <span>Recent Announcements</span>
+              </div>
+              <div id="announcements-container" style="display: flex; flex-direction: column; gap: 14px;">
+                <!-- Dynamically populated -->
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+    </main>
+  </div>
+
+  <!-- ==========================================
+       GOOGLE LOGIN MODAL (Simulated)
+       ========================================== -->
+  <div id="google-auth-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-card glass google-modal">
+
+      <!-- Step 1: Role Selection -->
+      <div id="auth-step-role" class="auth-step active">
+        <div class="google-header">
+          <div class="google-logo-wrap">
+            <svg width="40" height="40" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.6 33 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C33.8 6.5 29.2 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 20-9 20-20 0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.8 19 13 24 13c3 0 5.7 1.1 7.8 2.9l5.7-5.7C33.8 6.5 29.2 4 24 4 16.3 4 9.7 8.4 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.8-2 13.3-5.2l-6.2-5.2C29.3 35.3 26.8 36 24 36c-5.2 0-9.6-3-11.3-7.3l-6.6 5C9.7 39.6 16.3 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.3-2.3 4.2-4.2 5.6l6.2 5.2C41 35.4 44 30.1 44 24c0-1.3-.1-2.7-.4-4z"/></svg>
+          </div>
+          <h2 class="google-title">Sign in to ResiVault</h2>
+          <p class="google-subtitle">Choose how you want to access the portal</p>
+        </div>
+
+        <div class="role-choice-grid">
+          <div class="role-choice-card" id="choice-owner">
+            <div class="role-icon-box"><i class="fa-solid fa-user-tie"></i></div>
+            <strong>Property Owner</strong>
+            <span>Full admin access, billing, and tenant management</span>
+          </div>
+          <div class="role-choice-card" id="choice-tenant">
+            <div class="role-icon-box"><i class="fa-solid fa-key"></i></div>
+            <strong>Tenant / Renter</strong>
+            <span>View your room, bills, meter readings, and file complaints</span>
+          </div>
+        </div>
+
+        <button class="modal-close-x" id="auth-modal-close-1"><i class="fa-solid fa-xmark"></i></button>
+      </div>
+
+      <!-- Step 2A: Owner Google Profile Picker + PIN -->
+      <div id="auth-step-owner" class="auth-step">
+        <button class="auth-back-btn" id="back-to-role-from-owner"><i class="fa-solid fa-arrow-left"></i></button>
+        <button class="modal-close-x" id="auth-modal-close-2"><i class="fa-solid fa-xmark"></i></button>
+
+        <div class="google-header">
+          <div class="google-logo-wrap">
+            <i class="fa-solid fa-user-tie" style="font-size: 2rem; color: var(--primary);"></i>
+          </div>
+          <h2 class="google-title">Owner Portal</h2>
+          <p class="google-subtitle">Sign in as the property administrator</p>
+        </div>
+
+        <!-- Simulated Google Profile Card -->
+        <div class="google-profile-card" id="owner-profile-card">
+          <div class="gprofile-avatar" style="background: linear-gradient(135deg, var(--primary), var(--secondary));">RS</div>
+          <div class="gprofile-info">
+            <div class="gprofile-name">Rajesh Sharma</div>
+            <div class="gprofile-email">rajesh.residence@gmail.com</div>
+          </div>
+          <div class="gprofile-check"><i class="fa-solid fa-circle-check"></i></div>
+        </div>
+
+        <div class="pin-section">
+          <label class="rating-input-label" style="margin-bottom: 8px; display: block;">Enter Admin PIN to confirm</label>
+          <div class="pin-input-row">
+            <input type="password" id="owner-pin-input" class="form-input" placeholder="••••••••" autocomplete="off">
+            <button type="button" class="btn" id="owner-pin-submit" style="padding: 12px 20px; white-space: nowrap;">
+              <i class="fa-solid fa-lock-open"></i> Login
+            </button>
+          </div>
+          <p class="pin-hint">Default PIN: <code>admin2026</code></p>
+        </div>
+      </div>
+
+      <!-- Step 2B: Tenant Google Profile Picker -->
+      <div id="auth-step-tenant" class="auth-step">
+        <button class="auth-back-btn" id="back-to-role-from-tenant"><i class="fa-solid fa-arrow-left"></i></button>
+        <button class="modal-close-x" id="auth-modal-close-3"><i class="fa-solid fa-xmark"></i></button>
+
+        <div class="google-header">
+          <div class="google-logo-wrap">
+            <svg width="32" height="32" viewBox="0 0 48 48"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.6 33 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C33.8 6.5 29.2 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 20-9 20-20 0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.8 19 13 24 13c3 0 5.7 1.1 7.8 2.9l5.7-5.7C33.8 6.5 29.2 4 24 4 16.3 4 9.7 8.4 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.8-2 13.3-5.2l-6.2-5.2C29.3 35.3 26.8 36 24 36c-5.2 0-9.6-3-11.3-7.3l-6.6 5C9.7 39.6 16.3 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.3-2.3 4.2-4.2 5.6l6.2 5.2C41 35.4 44 30.1 44 24c0-1.3-.1-2.7-.4-4z"/></svg>
+          </div>
+          <h2 class="google-title">Choose your account</h2>
+          <p class="google-subtitle">to continue to ResiVault 3D</p>
+        </div>
+
+        <!-- Tenant Real Google Sign-In -->
+        <div style="padding: 20px; text-align: center;">
+          <button class="btn" id="firebase-google-login-btn" style="background: white; color: #333; width: 100%; justify-content: center; font-size: 1rem; padding: 12px; margin-top: 10px;">
+            <svg width="24" height="24" viewBox="0 0 48 48" style="margin-right: 10px;"><path fill="#FFC107" d="M43.6 20H24v8h11.3C33.6 33 29.2 36 24 36c-6.6 0-12-5.4-12-12s5.4-12 12-12c3 0 5.7 1.1 7.8 2.9l5.7-5.7C33.8 6.5 29.2 4 24 4 12.9 4 4 12.9 4 24s8.9 20 20 20c11 0 20-9 20-20 0-1.3-.1-2.7-.4-4z"/><path fill="#FF3D00" d="M6.3 14.7l6.6 4.8C14.6 15.8 19 13 24 13c3 0 5.7 1.1 7.8 2.9l5.7-5.7C33.8 6.5 29.2 4 24 4 16.3 4 9.7 8.4 6.3 14.7z"/><path fill="#4CAF50" d="M24 44c5.2 0 9.8-2 13.3-5.2l-6.2-5.2C29.3 35.3 26.8 36 24 36c-5.2 0-9.6-3-11.3-7.3l-6.6 5C9.7 39.6 16.3 44 24 44z"/><path fill="#1976D2" d="M43.6 20H24v8h11.3c-.8 2.3-2.3 4.2-4.2 5.6l6.2 5.2C41 35.4 44 30.1 44 24c0-1.3-.1-2.7-.4-4z"/></svg>
+            Sign in with Google
+          </button>
+          <p style="margin-top: 15px; font-size: 0.85rem; color: var(--text-muted);">Use your registered tenant email address to securely log in.</p>
+        </div>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ==========================================
+       ADMIN EDIT ROOM MODAL (Owner Only)
+       ========================================== -->
+  <div id="edit-room-modal" class="modal-overlay" style="display:none;">
+    <div class="modal-card glass" style="max-width: 580px; width: 95%;">
+      <button class="modal-close-x" id="edit-modal-close"><i class="fa-solid fa-xmark"></i></button>
+
+      <h2 style="font-weight: 800; font-size: 1.4rem; letter-spacing: -0.5px; border-bottom: 1px solid var(--border-light); padding-bottom: 15px;">
+        <i class="fa-solid fa-user-pen" style="color: var(--secondary); margin-right: 10px;"></i>Edit Room <span id="edit-room-title">—</span>
+      </h2>
+
+      <form id="edit-room-form" style="margin-top: 20px;">
+        <input type="hidden" id="edit-target-room-no">
+
+        <div class="edit-form-grid">
+          <div class="form-group">
+            <label>Occupancy Status</label>
+            <select id="edit-room-status" class="form-input">
+              <option value="occupied">Occupied</option>
+              <option value="vacant">Vacant</option>
+              <option value="personal">Owner Personal Use</option>
+            </select>
+          </div>
+          <div class="form-group">
+            <label>Tenant Name</label>
+            <input type="text" id="edit-tenant-name-val" class="form-input" placeholder="Tenant full name">
+          </div>
+        </div>
+
+        <div class="edit-form-grid">
+          <div class="form-group">
+            <label>Move-in Date</label>
+            <input type="date" id="edit-move-in-date-val" class="form-input">
+          </div>
+          <div class="form-group">
+            <label>Application Date</label>
+            <input type="date" id="edit-applied-date-val" class="form-input">
+          </div>
+        </div>
+
+        <div class="edit-form-grid">
+          <div class="form-group">
+            <label>Initial Meter Reading (kWh)</label>
+            <input type="number" id="edit-meter-initial-val" class="form-input" min="0">
+          </div>
+          <div class="form-group">
+            <label>Current Meter Reading (kWh)</label>
+            <input type="number" id="edit-meter-current-val" class="form-input" min="0">
+          </div>
+        </div>
+
+        <div class="edit-form-grid">
+          <div class="form-group">
+            <label>Paid Amount (₹)</label>
+            <input type="number" id="edit-amount-paid-val" class="form-input" min="0">
+          </div>
+          <div class="form-group">
+            <label>Due Balance (₹)</label>
+            <input type="number" id="edit-amount-due-val" class="form-input" min="0">
+          </div>
+        </div>
+
+        <div class="edit-form-grid">
+          <div class="form-group">
+            <label>Extra Charges (₹)</label>
+            <input type="number" id="edit-extra-val-val" class="form-input" min="0">
+          </div>
+          <div class="form-group">
+            <label>Extra Charges Notes</label>
+            <input type="text" id="edit-extra-notes-val" class="form-input" placeholder="e.g. Maintenance fee">
+          </div>
+        </div>
+
+        <div style="display: flex; justify-content: flex-end; gap: 12px; border-top: 1px solid var(--border-light); padding-top: 20px; margin-top: 20px;">
+          <button type="button" class="hero-btn-secondary" id="edit-modal-cancel">Cancel</button>
+          <button type="submit" class="btn">
+            <i class="fa-solid fa-floppy-disk"></i> Save Changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Profile Picture Preview Modal -->
+  <div id="profile-preview-modal" class="modal-overlay" style="display: none;">
+    <div class="modal-content glass" style="max-width: 400px; padding: 30px; text-align: center;">
+      <h3 style="font-weight: 700; font-size: 1.3rem; margin-bottom: 20px;">Set Profile Picture</h3>
+      <div class="profile-preview-container">
+        <img id="profile-preview-img" src="" alt="Preview" style="width: 200px; height: 200px; border-radius: 50%; object-fit: cover; border: 4px solid var(--primary); margin-bottom: 20px;">
+      </div>
+      <p style="color: var(--text-muted); font-size: 0.9rem; margin-bottom: 25px;">Do you want to set this as your profile picture?</p>
+      <div class="modal-buttons" style="display: flex; gap: 15px; justify-content: center;">
+        <button id="profile-preview-cancel" class="btn" style="background: var(--bg-dark); color: var(--text-main);">
+          <i class="fa-solid fa-xmark"></i>
+          <span>Cancel</span>
+        </button>
+        <button id="profile-preview-confirm" class="btn">
+          <i class="fa-solid fa-check"></i>
+          <span>Set as Profile Picture</span>
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Notifications -->
+  <div class="toast-container" id="toast-container"></div>
+
+  <!-- Scripts -->
+  <script type="module" src="app.js"></script>
+  <script type="module" src="house3d.js"></script>
+</body>
+</html>
